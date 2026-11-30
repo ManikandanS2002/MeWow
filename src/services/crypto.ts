@@ -38,7 +38,10 @@ export async function getOrCreateWorkspaceKey(
   }
 
   const freshKey = generateMasterKeyHex();
-  await saveSecret(storageKey, freshKey);
+  const saved = await saveSecret(storageKey, freshKey);
+  if (!saved) {
+    throw new Error("Failed to persist workspace encryption key in Keychain");
+  }
   return freshKey;
 }
 
@@ -69,7 +72,7 @@ export function decryptText(payload: string, keyHex: string): string {
   }
 
   const [, ivHex, tagHex, cipherBase64] = parts;
-  if (!ivHex || !tagHex || !cipherBase64) {
+  if (!ivHex || !tagHex || cipherBase64 === undefined) {
     throw new Error("Malformed encrypted payload");
   }
 

@@ -84,6 +84,9 @@ export function WorkspaceSwitcherSheet({
               return (
                 <Pressable
                   key={hex}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Select workspace color ${hex}`}
+                  accessibilityState={{ selected: active }}
                   onPress={() => {
                     void Haptics.selectionAsync();
                     setSelectedColor(hex);

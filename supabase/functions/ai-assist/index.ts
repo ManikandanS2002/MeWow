@@ -69,9 +69,23 @@ Deno.serve(async (req: Request) => {
       profile.subscription_tier === "pro" ||
       profile.subscription_tier === "duo";
 
-    let nextBalance = profile.ai_credits_balance as number;
+    let nextBalance: number | null = null;
+    let creditReserved = false;
+
+    const refundReservedCredit = async () => {
+      if (!isUnlimited && creditReserved) {
+        creditReserved = false;
+        await adminClient.rpc("refund_ai_credit", { target_user_id: user.id });
+      }
+    };
+
     if (!isUnlimited) {
-      if (nextBalance <= 0) {
+      const { data: decrementedBalance, error: rpcErr } = await adminClient.rpc(
+        "consume_ai_credit",
+        { target_user_id: user.id }
+      );
+
+      if (rpcErr || typeof decrementedBalance !== "number") {
         return new Response(
           JSON.stringify({
             error: "INSUFFICIENT_CREDITS",
@@ -83,25 +97,8 @@ Deno.serve(async (req: Request) => {
           }
         );
       }
-
-      const { data: updated, error: updateErr } = await adminClient
-        .from("profiles")
-        .update({ ai_credits_balance: nextBalance - 1 })
-        .eq("id", user.id)
-        .gt("ai_credits_balance", 0)
-        .select("ai_credits_balance")
-        .single();
-
-      if (updateErr || !updated) {
-        return new Response(
-          JSON.stringify({ error: "INSUFFICIENT_CREDITS" }),
-          {
-            status: 402,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
-        );
-      }
-      nextBalance = updated.ai_credits_balance as number;
+      nextBalance = decrementedBalance;
+      creditReserved = true;
     }
 
     const body = (await req.json()) as AIRequestBody;
@@ -111,6 +108,7 @@ Deno.serve(async (req: Request) => {
         : "Summarize the provided personal notes in 2 concise bullet points.";
 
     if (!openAiKey) {
+      await refundReservedCredit();
       return new Response(
         JSON.stringify({ error: "AI provider key not configured on server" }),
         {
@@ -120,25 +118,54 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const aiRes = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${openAiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: String(body.input ?? "").slice(0, 2000) },
-        ],
-        max_tokens: 150,
-      }),
-    });
+    let aiRes: Response;
+    try {
+      aiRes = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${openAiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "gpt-4o-mini",
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: String(body.input ?? "").slice(0, 2000) },
+          ],
+          max_tokens: 150,
+        }),
+      });
+    } catch (fetchErr) {
+      await refundReservedCredit();
+      throw fetchErr;
+    }
+
+    if (!aiRes.ok) {
+      await refundReservedCredit();
+      return new Response(
+        JSON.stringify({
+          error: "AI_PROVIDER_ERROR",
+          status: aiRes.status,
+        }),
+        {
+          status: 502,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
 
     const aiJson = await aiRes.json();
-    const result =
-      aiJson?.choices?.[0]?.message?.content?.trim() ?? "No response";
+    const result = aiJson?.choices?.[0]?.message?.content?.trim();
+    if (!result) {
+      await refundReservedCredit();
+      return new Response(
+        JSON.stringify({ error: "Empty completion from AI provider" }),
+        {
+          status: 502,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
 
     return new Response(
       JSON.stringify({

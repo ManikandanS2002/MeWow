@@ -232,12 +232,14 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       paidAt: new Date().toISOString(),
     };
 
-    await db
-      .update(debts)
-      .set({ remainingCents: split.nextRemainingCents })
-      .where(eq(debts.id, debtId));
+    await db.transaction(async (tx) => {
+      await tx
+        .update(debts)
+        .set({ remainingCents: split.nextRemainingCents })
+        .where(eq(debts.id, debtId));
 
-    await db.insert(debtLedger).values(entry);
+      await tx.insert(debtLedger).values(entry);
+    });
 
     set((s) => ({
       debts: s.debts.map((d) =>

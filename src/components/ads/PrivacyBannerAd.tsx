@@ -32,7 +32,7 @@ export function PrivacyBannerAd({ placement }: PrivacyBannerAdProps) {
       className="mt-4 items-center overflow-hidden rounded-2xl border border-white/10 bg-white/5 py-2"
     >
       <Text className="mb-1 text-[10px] uppercase tracking-widest text-white/40">
-        Non-Personalized Ad · Zero Tracking
+        Non-Personalized Ad
       </Text>
       <BannerAd
         unitId={getBannerAdUnitId()}

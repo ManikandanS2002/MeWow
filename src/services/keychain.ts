@@ -15,17 +15,13 @@ export async function saveSecret(key: string, value: string): Promise<boolean> {
 }
 
 export async function readSecret(key: string): Promise<string | null> {
-  try {
-    const credentials = await Keychain.getGenericPassword({
-      service: `${KEYCHAIN_SERVICE}.${key}`,
-    });
-    if (!credentials) {
-      return null;
-    }
-    return credentials.password;
-  } catch {
+  const credentials = await Keychain.getGenericPassword({
+    service: `${KEYCHAIN_SERVICE}.${key}`,
+  });
+  if (!credentials) {
     return null;
   }
+  return credentials.password;
 }
 
 export async function deleteSecret(key: string): Promise<boolean> {

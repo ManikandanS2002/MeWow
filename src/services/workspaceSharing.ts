@@ -80,9 +80,15 @@ export async function createWorkspaceInvite(
   if (supabase) {
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("workspace_invites").insert({
+    if (authError || !user) {
+      throw new Error("Must be signed in to create a shared workspace invite.");
+    }
+
+    const { error: insertError } = await supabase
+      .from("workspace_invites")
+      .insert({
         id: inviteId,
         workspace_id: workspaceId,
         invited_by: user.id,
@@ -91,6 +97,9 @@ export async function createWorkspaceInvite(
         wrapped_workspace_key: wrappedWorkspaceKey,
         expires_at: expiresAt,
       });
+
+    if (insertError) {
+      throw new Error(`Failed to create invite: ${insertError.message}`);
     }
   }
 

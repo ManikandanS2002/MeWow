@@ -73,6 +73,7 @@ export function InviteMemberSheet({
               onPress={() => {
                 void Haptics.selectionAsync();
                 setRole(r);
+                setInvite(null);
               }}
               className={`flex-1 items-center rounded-xl border py-2 ${
                 active

@@ -206,3 +206,46 @@ create policy "reminders_select_member" on public.reminders
 create policy "reminders_write_editor" on public.reminders
   for all using (public.has_workspace_access(workspace_id, array['admin', 'editor']))
   with check (public.has_workspace_access(workspace_id, array['admin', 'editor']));
+
+-- Atomic AI credit decrement & refund RPCs (service-role only)
+create or replace function public.consume_ai_credit(target_user_id uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  new_balance integer;
+begin
+  update public.profiles
+  set ai_credits_balance = ai_credits_balance - 1,
+      updated_at = now()
+  where id = target_user_id
+    and ai_credits_balance > 0
+  returning ai_credits_balance into new_balance;
+
+  return new_balance;
+end;
+$$;
+
+create or replace function public.refund_ai_credit(target_user_id uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  new_balance integer;
+begin
+  update public.profiles
+  set ai_credits_balance = ai_credits_balance + 1,
+      updated_at = now()
+  where id = target_user_id
+  returning ai_credits_balance into new_balance;
+
+  return new_balance;
+end;
+$$;
+
+revoke all on function public.consume_ai_credit(uuid) from public, anon, authenticated;
+revoke all on function public.refund_ai_credit(uuid) from public, anon, authenticated;

@@ -138,6 +138,8 @@ export function BentoGrid({
                   </Text>
                 </Pressable>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Delete task: ${task.title}`}
                   onPress={() => onDeleteTask(task.id)}
                   hitSlop={8}
                   className="ml-2"
@@ -194,7 +196,12 @@ export function BentoGrid({
                   <Text className="text-sm font-semibold text-white">
                     {note.title}
                   </Text>
-                  <Pressable onPress={() => onDeleteNote(note.id)} hitSlop={8}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Delete note: ${note.title}`}
+                    onPress={() => onDeleteNote(note.id)}
+                    hitSlop={8}
+                  >
                     <Ionicons
                       name="trash-outline"
                       size={16}
@@ -251,7 +258,12 @@ export function BentoGrid({
                     {new Date(rem.nextTriggerAt).toLocaleString()}
                   </Text>
                 </View>
-                <Pressable onPress={() => onDeleteReminder(rem.id)} hitSlop={8}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Delete reminder: ${rem.title}`}
+                  onPress={() => onDeleteReminder(rem.id)}
+                  hitSlop={8}
+                >
                   <Ionicons
                     name="trash-outline"
                     size={16}

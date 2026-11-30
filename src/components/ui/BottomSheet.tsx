@@ -4,6 +4,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   Text,
   View,
 } from "react-native";
@@ -56,7 +57,7 @@ export function BottomSheet({
 
         <Animated.View
           entering={SlideInDown.springify().damping(22).stiffness(220)}
-          className="overflow-hidden rounded-t-3xl border-t border-white/15 bg-[#12141C]"
+          className="max-h-[85%] overflow-hidden rounded-t-3xl border-t border-white/15 bg-[#12141C]"
         >
           <BlurView intensity={35} tint="dark" className="px-5 pb-8 pt-3">
             <View className="mb-4 items-center">
@@ -69,7 +70,12 @@ export function BottomSheet({
               </Text>
             ) : null}
 
-            {children}
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              {children}
+            </ScrollView>
           </BlurView>
         </Animated.View>
       </KeyboardAvoidingView>

@@ -49,8 +49,8 @@ jest.mock("@/services/keychain", () => ({
   }),
 }));
 
-jest.mock("@/db/client", () => ({
-  db: {
+jest.mock("@/db/client", () => {
+  const txMock = {
     select: () => ({
       from: () => ({
         where: jest.fn().mockResolvedValue([]),
@@ -64,8 +64,17 @@ jest.mock("@/db/client", () => ({
         where: jest.fn().mockResolvedValue(undefined),
       }),
     }),
-  },
-}));
+  };
+
+  return {
+    db: {
+      ...txMock,
+      transaction: jest.fn(async (cb: (tx: typeof txMock) => Promise<unknown>) =>
+        cb(txMock)
+      ),
+    },
+  };
+});
 
 jest.mock("drizzle-orm", () => ({
   eq: jest.fn((a, b) => ({ a, b })),

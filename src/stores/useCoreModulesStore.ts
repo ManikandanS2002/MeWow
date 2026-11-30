@@ -151,7 +151,8 @@ export const useCoreModulesStore = create<CoreModulesState>((set, get) => ({
   },
 
   toggleTask: async (taskId: string) => {
-    const target = get().tasks.find((t) => t.id === taskId);
+    const previousTasks = get().tasks;
+    const target = previousTasks.find((t) => t.id === taskId);
     if (!target) return;
 
     const nextCompleted = !target.completed;
@@ -163,15 +164,26 @@ export const useCoreModulesStore = create<CoreModulesState>((set, get) => ({
       ),
     }));
 
-    await db
-      .update(tasks)
-      .set({ completed: nextCompleted, updatedAt: now })
-      .where(eq(tasks.id, taskId));
+    try {
+      await db
+        .update(tasks)
+        .set({ completed: nextCompleted, updatedAt: now })
+        .where(eq(tasks.id, taskId));
+    } catch (error) {
+      set({ tasks: previousTasks });
+      throw error;
+    }
   },
 
   deleteTask: async (taskId: string) => {
+    const previousTasks = get().tasks;
     set((s) => ({ tasks: s.tasks.filter((t) => t.id !== taskId) }));
-    await db.delete(tasks).where(eq(tasks.id, taskId));
+    try {
+      await db.delete(tasks).where(eq(tasks.id, taskId));
+    } catch (error) {
+      set({ tasks: previousTasks });
+      throw error;
+    }
   },
 
   addNote: async (
@@ -209,8 +221,14 @@ export const useCoreModulesStore = create<CoreModulesState>((set, get) => ({
   },
 
   deleteNote: async (noteId: string) => {
+    const previousNotes = get().notes;
     set((s) => ({ notes: s.notes.filter((n) => n.id !== noteId) }));
-    await db.delete(notes).where(eq(notes.id, noteId));
+    try {
+      await db.delete(notes).where(eq(notes.id, noteId));
+    } catch (error) {
+      set({ notes: previousNotes });
+      throw error;
+    }
   },
 
   addReminder: async (
@@ -250,9 +268,15 @@ export const useCoreModulesStore = create<CoreModulesState>((set, get) => ({
   },
 
   deleteReminder: async (reminderId: string) => {
+    const previousReminders = get().reminders;
     set((s) => ({
       reminders: s.reminders.filter((r) => r.id !== reminderId),
     }));
-    await db.delete(reminders).where(eq(reminders.id, reminderId));
+    try {
+      await db.delete(reminders).where(eq(reminders.id, reminderId));
+    } catch (error) {
+      set({ reminders: previousReminders });
+      throw error;
+    }
   },
 }));

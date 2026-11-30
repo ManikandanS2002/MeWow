@@ -57,7 +57,10 @@ export const useCreditsStore = create<CreditsState>((set, get) => ({
         });
 
         if (error) {
-          const isQuota = error.message?.includes("402");
+          const status = (error as { context?: { status?: number } }).context
+            ?.status;
+          const isQuota =
+            status === 402 || data?.error === "INSUFFICIENT_CREDITS";
           set({ isProcessing: false, lastError: error.message });
           return { ok: false, needsUpgrade: isQuota };
         }
